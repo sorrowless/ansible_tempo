@@ -50,7 +50,7 @@
   when:
     - tempo_swarm_cluster
     - tempo_swarm_manager is defined
-  delegate_to: "{{ tempo_swarm_manager }}"
+  delegate_to: "{{ tempo_swarm_manager | default(omit) }}"
   block:
     - name: Ensure pip installation
       ansible.builtin.package:
@@ -62,12 +62,26 @@
         name: "pip"
         state: latest
         executable: pip3
+      when:
+        - ansible_facts["distribution"] | lower == "ubuntu"
+        - ansible_facts["distribution_major_version"] | int < 24
 
     - name: Install jsondiff from pip
       ansible.builtin.pip:
         name: "jsondiff"
         state: present
         executable: pip3
+      when:
+        - ansible_facts["distribution"] | lower == "ubuntu"
+        - ansible_facts["distribution_major_version"] | int < 24
+
+    - name: Ensure jsondiff
+      ansible.builtin.package:
+        name: "python3-jsondiff"
+        state: present
+      when:
+        - ansible_facts["distribution"] | lower == "ubuntu"
+        - ansible_facts["distribution_major_version"] | int >= 24
 
     - name: Deploy docker tempo container in swarm
       community.docker.docker_stack:
